@@ -211,21 +211,19 @@ namespace mco {
         std::invoke_result_t<Eff, L, decltype( ( std::get<I>( std::forward<Self>( self ).emission ) ) )>;
       if constexpr ( I + 1 < sizeof...( Emissions ) ) {
         using SideResult = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).separator ) )>;
-        if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } ) {
-          using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, SideResult, Result>>;
-          CommonResult result = std::invoke( std::forward<Eff>( effect ),
-                                             loperand,
-                                             std::get<I>( std::forward<Self>( self ).emission ) );
-          if constexpr ( std::is_lvalue_reference_v<CommonResult> )
-            std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).separator );
-          else
-            result = std::invoke( std::forward<Eff>( effect ),
-                                  std::move( result ),
-                                  std::forward<Self>( self ).separator );
-          return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
-                                                                  std::forward<L>( loperand ),
-                                                                  std::forward<CommonResult>( result ) );
-        } else if constexpr ( std::common_reference_with<L, Result> ) {
+        if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } )
+          // Since the Eff in fold is always a universal reference (just like std::invoke),
+          // there is no problem in forwarding Eff multiple times within the same function call.
+          // This is written to handle the move semantics self-assignment issue when Separator is Nop type.
+          return std::forward<Self>( self ).template fold<I + 1>(
+            std::forward<Eff>( effect ),
+            std::forward<L>( loperand ),
+            std::invoke( std::forward<Eff>( effect ),
+                         std::invoke( std::forward<Eff>( effect ),
+                                      loperand,
+                                      std::get<I>( std::forward<Self>( self ).emission ) ),
+                         std::forward<Self>( self ).separator ) );
+        else if constexpr ( std::common_reference_with<L, Result> ) {
           using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
@@ -266,45 +264,29 @@ namespace mco {
         std::invoke_result_t<Eff, L, decltype( ( std::get<I>( std::forward<Self>( self ).emission ) ) )>;
       if constexpr ( I + 1 < sizeof...( Emissions ) ) {
         using SideResult = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).separator ) )>;
-        if constexpr ( requires { typename std::common_reference_t<L, SideResult, R, Result>; } ) {
-          using CommonResult =
-            details::traits::Materialize_t<std::common_reference_t<L, SideResult, R, Result>>;
-          CommonResult result = std::invoke( std::forward<Eff>( effect ),
-                                             std::forward<R>( last_result ),
-                                             std::get<I>( std::forward<Self>( self ).emission ) );
-          if constexpr ( std::is_lvalue_reference_v<CommonResult> ) {
-            std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).separator );
-            return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
-                                                                    std::forward<L>( loperand ),
-                                                                    result );
-          } else {
-            result = std::invoke( std::forward<Eff>( effect ),
-                                  std::move( result ),
-                                  std::forward<Self>( self ).separator );
-            return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
-                                                                    std::forward<L>( loperand ),
-                                                                    std::move( result ) );
-          }
-        } else if constexpr ( std::common_reference_with<L, R> ) {
+        if constexpr ( requires { typename std::common_reference_t<L, SideResult, R, Result>; } )
+          return std::forward<Self>( self ).template fold<I + 1>(
+            std::forward<Eff>( effect ),
+            std::forward<L>( loperand ),
+            std::invoke( std::forward<Eff>( effect ),
+                         std::invoke( std::forward<Eff>( effect ),
+                                      std::forward<R>( last_result ),
+                                      std::get<I>( std::forward<Self>( self ).emission ) ),
+                         std::forward<Self>( self ).separator ) );
+        else if constexpr ( std::common_reference_with<L, R> ) {
           // pass the last_result as the loperand
           using NewResult =
             std::invoke_result_t<Eff, R, decltype( ( std::get<I>( std::forward<Self>( self ).emission ) ) )>;
-          if constexpr ( requires { typename std::common_reference_t<L, SideResult, NewResult>; } ) {
-            using CommonResult =
-              details::traits::Materialize_t<std::common_reference_t<L, SideResult, NewResult>>;
-            CommonResult result = std::invoke( std::forward<Eff>( effect ),
-                                               std::forward<R>( last_result ),
-                                               std::get<I>( std::forward<Self>( self ).emission ) );
-            if constexpr ( std::is_lvalue_reference_v<CommonResult> )
-              std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).separator );
-            else
-              result = std::invoke( std::forward<Eff>( effect ),
-                                    std::move( result ),
-                                    std::forward<Self>( self ).separator );
-            return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
-                                                                    std::forward<L>( loperand ),
-                                                                    std::forward<CommonResult>( result ) );
-          } else if constexpr ( std::common_reference_with<L, NewResult> ) {
+          if constexpr ( requires { typename std::common_reference_t<L, SideResult, NewResult>; } )
+            return std::forward<Self>( self ).template fold<I + 1>(
+              std::forward<Eff>( effect ),
+              std::forward<L>( loperand ),
+              std::invoke( std::forward<Eff>( effect ),
+                           std::invoke( std::forward<Eff>( effect ),
+                                        std::forward<R>( last_result ),
+                                        std::get<I>( std::forward<Self>( self ).emission ) ),
+                           std::forward<Self>( self ).separator ) );
+          else if constexpr ( std::common_reference_with<L, NewResult> ) {
             using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, NewResult>>;
             CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                                std::forward<R>( last_result ),
@@ -330,21 +312,16 @@ namespace mco {
                                                                     std::forward<L>( loperand ),
                                                                     std::forward<CommonResult>( result ) );
           }
-        } else if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } ) {
-          using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, SideResult, Result>>;
-          CommonResult result = std::invoke( std::forward<Eff>( effect ),
-                                             loperand,
-                                             std::get<I>( std::forward<Self>( self ).emission ) );
-          if constexpr ( std::is_lvalue_reference_v<CommonResult> )
-            std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).separator );
-          else
-            result = std::invoke( std::forward<Eff>( effect ),
-                                  std::move( result ),
-                                  std::forward<Self>( self ).separator );
-          return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
-                                                                  std::forward<L>( loperand ),
-                                                                  std::forward<CommonResult>( result ) );
-        } else if constexpr ( std::common_reference_with<L, Result> ) {
+        } else if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } )
+          return std::forward<Self>( self ).template fold<I + 1>(
+            std::forward<Eff>( effect ),
+            std::forward<L>( loperand ),
+            std::invoke( std::forward<Eff>( effect ),
+                         std::invoke( std::forward<Eff>( effect ),
+                                      loperand,
+                                      std::get<I>( std::forward<Self>( self ).emission ) ),
+                         std::forward<Self>( self ).separator ) );
+        else if constexpr ( std::common_reference_with<L, Result> ) {
           using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
@@ -438,21 +415,10 @@ namespace mco {
 
     template<typename Eff, typename L>
     MCO_FORCEINLINE constexpr decltype( auto ) l_mappend( Eff&&, L&& loperand ) const noexcept
-    {
-      if constexpr ( std::is_lvalue_reference_v<L> )
-        return loperand;
-      else
-        // Prevent self-assignment when passing id. to a separator (i.e. Intercalate) or something.
-        return std::decay_t<L>( std::move( loperand ) );
-    }
+    { return loperand; }
     template<typename Eff, typename R>
     MCO_FORCEINLINE constexpr decltype( auto ) r_mappend( Eff&&, R&& roperand ) const noexcept
-    {
-      if constexpr ( std::is_lvalue_reference_v<R> )
-        return roperand;
-      else
-        return std::decay_t<R>( std::move( roperand ) );
-    }
+    { return roperand; }
   };
 
   using Nop = Join<void>;
@@ -789,6 +755,11 @@ namespace mco {
               // If result is a loperand ref, then the reference source must come from the input `loperand`.
               if constexpr ( std::is_lvalue_reference_v<CommonResult> )
                 std::invoke( std::forward<Eff>( effect ), result, self.emission );
+              else if constexpr ( std::is_rvalue_reference_v<
+                                    std::invoke_result_t<Eff, CommonResult, decltype( ( self.emission ) )>> )
+                // rvalue ref in, rvalue ref out, thus the result must be the var `result` itself.
+                // prevent self-assignment
+                std::invoke( std::forward<Eff>( effect ), std::move( result ), self.emission );
               else
                 result = std::invoke( std::forward<Eff>( effect ), std::move( result ), self.emission );
             }
@@ -893,6 +864,9 @@ namespace mco {
           for ( auto i = 1uz; i < std::get<0>( self.times ); ++i ) {
             if constexpr ( std::is_lvalue_reference_v<CommonResult> )
               std::invoke( std::forward<Eff>( effect ), result, self.emission );
+            else if constexpr ( std::is_rvalue_reference_v<
+                                  std::invoke_result_t<Eff, CommonResult, decltype( ( self.emission ) )>> )
+              std::invoke( std::forward<Eff>( effect ), std::move( result ), self.emission );
             else
               result = std::invoke( std::forward<Eff>( effect ), std::move( result ), self.emission );
           }
@@ -941,47 +915,29 @@ namespace mco {
       using Result      = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).emission ) )>;
       using FrontResult = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).prefix ) )>;
       using BackResult  = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).suffix ) )>;
-      if constexpr ( requires { typename std::common_reference_t<L, FrontResult, BackResult, Result>; } ) {
-        using CommonResult =
-          details::traits::Materialize_t<std::common_reference_t<L, FrontResult, BackResult, Result>>;
-        CommonResult result = std::invoke( std::forward<Eff>( effect ),
-                                           std::forward<L>( loperand ),
-                                           std::forward<Self>( self ).prefix );
-        if constexpr ( std::is_lvalue_reference_v<CommonResult> ) {
-          std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).emission );
-          std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).suffix );
-        } else {
-          result = std::invoke( std::forward<Eff>( effect ),
-                                std::move( result ),
-                                std::forward<Self>( self ).emission );
-          std::invoke( std::forward<Eff>( effect ), std::move( result ), std::forward<Self>( self ).suffix );
-        }
-        return result;
-      } else if constexpr ( requires { typename std::common_reference_t<L, FrontResult, Result>; } ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, FrontResult, Result>>;
-        CommonResult result =
-          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).prefix );
-        if constexpr ( std::is_lvalue_reference_v<CommonResult> )
-          std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).emission );
-        else
-          result = std::invoke( std::forward<Eff>( effect ),
-                                std::move( result ),
-                                std::forward<Self>( self ).emission );
+      if constexpr ( requires { typename std::common_reference_t<L, FrontResult, BackResult, Result>; } )
+        return std::invoke( std::forward<Eff>( effect ),
+                            std::invoke( std::forward<Eff>( effect ),
+                                         std::invoke( std::forward<Eff>( effect ),
+                                                      std::forward<L>( loperand ),
+                                                      std::forward<Self>( self ).prefix ),
+                                         std::forward<Self>( self ).emission ),
+                            std::forward<Self>( self ).suffix );
+      else if constexpr ( requires { typename std::common_reference_t<L, FrontResult, Result>; } ) {
+        using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, FrontResult, Result>>;
+        CommonResult result = std::invoke(
+          std::forward<Eff>( effect ),
+          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).prefix ),
+          std::forward<Self>( self ).emission );
         std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).suffix );
         return result;
       } else if constexpr ( requires { typename std::common_reference_t<L, Result, BackResult>; } ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, Result, BackResult>>;
         std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).prefix );
-        CommonResult result = std::invoke( std::forward<Eff>( effect ),
-                                           std::forward<L>( loperand ),
-                                           std::forward<Self>( self ).emission );
-        if constexpr ( std::is_lvalue_reference_v<CommonResult> ) {
-          std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).suffix );
-          return result;
-        } else
-          return std::invoke( std::forward<Eff>( effect ),
-                              std::move( result ),
-                              std::forward<Self>( self ).emission );
+        return std::invoke( std::forward<Eff>( effect ),
+                            std::invoke( std::forward<Eff>( effect ),
+                                         std::forward<L>( loperand ),
+                                         std::forward<Self>( self ).emission ),
+                            std::forward<Self>( self ).emission );
       } else {
         std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).prefix );
         if constexpr ( std::is_void_v<Result> ) {
@@ -1047,21 +1003,15 @@ namespace mco {
     {
       using SideResult = std::invoke_result_t<Eff, L, decltype( ( self.quotation ) )>;
       using Result     = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).emission ) )>;
-      if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, SideResult, Result>>;
-        CommonResult result =
-          std::invoke( std::forward<Eff>( effect ), std::forward<L>( loperand ), self.quotation );
-        if constexpr ( std::is_lvalue_reference_v<CommonResult> ) {
-          std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).emission );
-          std::invoke( std::forward<Eff>( effect ), result, self.quotation );
-        } else {
-          result = std::invoke( std::forward<Eff>( effect ),
-                                std::move( result ),
-                                std::forward<Self>( self ).emission );
-          result = std::invoke( std::forward<Eff>( effect ), std::move( result ), self.quotation );
-        }
-        return result;
-      } else if constexpr ( std::common_reference_with<L, Result> ) {
+      if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } )
+        return std::invoke(
+          std::forward<Eff>( effect ),
+          std::invoke(
+            std::forward<Eff>( effect ),
+            std::invoke( std::forward<Eff>( effect ), std::forward<L>( loperand ), self.quotation ),
+            std::forward<Self>( self ).emission ),
+          self.quotation );
+      else if constexpr ( std::common_reference_with<L, Result> ) {
         using CommonResult = details::traits::Materialize_t<Result>;
         std::invoke( std::forward<Eff>( effect ), loperand, self.quotation );
         CommonResult result =
@@ -1118,15 +1068,13 @@ namespace mco {
     template<typename Self, typename Eff, typename L>
     MCO_FORCEINLINE constexpr decltype( auto ) r_mappend( this Self&& self, Eff&& effect, L&& loperand )
     {
-      using Result =
-        std::invoke_result_t<Eff,
-                             L,
-                             std::invoke_result_t<decltype( ( std::forward<Self>( self ).projection ) ),
-                                                  std::ranges::range_reference_t<decltype( (
-                                                    std::forward<Self>( self ).range ) )>>>;
-      using SideResult = std::invoke_result_t<Eff, L, decltype( ( self.separator ) )>;
-      auto first       = std::ranges::begin( std::forward<Self>( self ).range );
-      auto last        = std::ranges::end( std::forward<Self>( self ).range );
+      using SideResult    = std::invoke_result_t<Eff, L, decltype( ( self.separator ) )>;
+      using ProjectResult = std::invoke_result_t<
+        decltype( ( std::forward<Self>( self ).projection ) ),
+        std::ranges::range_reference_t<decltype( ( std::forward<Self>( self ).range ) )>>;
+      using Result = std::invoke_result_t<Eff, L, ProjectResult>;
+      auto first   = std::ranges::begin( std::forward<Self>( self ).range );
+      auto last    = std::ranges::end( std::forward<Self>( self ).range );
       if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } ) {
         using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, SideResult, Result>>;
         return [&] -> CommonResult {
@@ -1136,17 +1084,26 @@ namespace mco {
                                              std::forward<L>( loperand ),
                                              std::invoke( std::forward<Self>( self ).projection, *first ) );
           for ( first = std::ranges::next( first ); first != last; first = std::ranges::next( first ) ) {
-            if constexpr ( std::is_lvalue_reference_v<CommonResult> ) {
+            if constexpr ( std::is_lvalue_reference_v<CommonResult> )
               std::invoke( std::forward<Eff>( effect ), result, self.separator );
+            else if constexpr ( std::is_rvalue_reference_v<
+                                  std::invoke_result_t<Eff, CommonResult, decltype( ( self.separator ) )>> )
+              std::invoke( std::forward<Eff>( effect ), std::move( result ), self.separator );
+            else
+              result = std::invoke( std::forward<Eff>( effect ), std::move( result ), self.separator );
+            if constexpr ( std::is_lvalue_reference_v<CommonResult> )
               std::invoke( std::forward<Eff>( effect ),
                            result,
                            std::invoke( std::forward<Self>( self ).projection, *first ) );
-            } else {
-              result = std::invoke( std::forward<Eff>( effect ), std::move( result ), self.separator );
+            else if constexpr ( std::is_rvalue_reference_v<
+                                  std::invoke_result_t<Eff, CommonResult, ProjectResult>> )
+              std::invoke( std::forward<Eff>( effect ),
+                           std::move( result ),
+                           std::invoke( std::forward<Self>( self ).projection, *first ) );
+            else
               result = std::invoke( std::forward<Eff>( effect ),
                                     std::move( result ),
                                     std::invoke( std::forward<Self>( self ).projection, *first ) );
-            }
           }
           return result;
         }();
