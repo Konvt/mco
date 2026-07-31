@@ -210,7 +210,7 @@ namespace mco {
       using Result =
         std::invoke_result_t<Eff, L, decltype( ( std::get<I>( std::forward<Self>( self ).emission ) ) )>;
       if constexpr ( I + 1 < sizeof...( Emissions ) ) {
-        using SideResult = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).separator ) )>;
+        using SideResult = std::invoke_result_t<Eff, L, decltype( ( self.separator ) )>;
         if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } )
           // Since the Eff in fold is always a universal reference (just like std::invoke),
           // there is no problem in forwarding Eff multiple times within the same function call.
@@ -222,13 +222,13 @@ namespace mco {
                          std::invoke( std::forward<Eff>( effect ),
                                       loperand,
                                       std::get<I>( std::forward<Self>( self ).emission ) ),
-                         std::forward<Self>( self ).separator ) );
+                         self.separator ) );
         else if constexpr ( std::common_reference_with<L, Result> ) {
           using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
-          std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).separator );
+          std::invoke( std::forward<Eff>( effect ), result, self.separator );
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ),
                                                                   std::forward<CommonResult>( result ) );
@@ -238,7 +238,7 @@ namespace mco {
                        std::get<I>( std::forward<Self>( self ).emission ) );
           // The return value of the separator is inevitably discarded when it is last combined with emission,
           // so we do not pass through its return value.
-          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+          std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ) );
         } else {
@@ -246,7 +246,7 @@ namespace mco {
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
-          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+          std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ),
                                                                   std::forward<CommonResult>( result ) );
@@ -263,7 +263,7 @@ namespace mco {
       using Result =
         std::invoke_result_t<Eff, L, decltype( ( std::get<I>( std::forward<Self>( self ).emission ) ) )>;
       if constexpr ( I + 1 < sizeof...( Emissions ) ) {
-        using SideResult = std::invoke_result_t<Eff, L, decltype( ( std::forward<Self>( self ).separator ) )>;
+        using SideResult = std::invoke_result_t<Eff, L, decltype( ( self.separator ) )>;
         if constexpr ( requires { typename std::common_reference_t<L, SideResult, R, Result>; } )
           return std::forward<Self>( self ).template fold<I + 1>(
             std::forward<Eff>( effect ),
@@ -272,7 +272,7 @@ namespace mco {
                          std::invoke( std::forward<Eff>( effect ),
                                       std::forward<R>( last_result ),
                                       std::get<I>( std::forward<Self>( self ).emission ) ),
-                         std::forward<Self>( self ).separator ) );
+                         self.separator ) );
         else if constexpr ( std::common_reference_with<L, R> ) {
           // pass the last_result as the loperand
           using NewResult =
@@ -285,13 +285,13 @@ namespace mco {
                            std::invoke( std::forward<Eff>( effect ),
                                         std::forward<R>( last_result ),
                                         std::get<I>( std::forward<Self>( self ).emission ) ),
-                           std::forward<Self>( self ).separator ) );
+                           self.separator ) );
           else if constexpr ( std::common_reference_with<L, NewResult> ) {
             using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, NewResult>>;
             CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                                std::forward<R>( last_result ),
                                                std::get<I>( std::forward<Self>( self ).emission ) );
-            std::invoke( std::forward<Eff>( effect ), result, std::forward<Self>( self ).separator );
+            std::invoke( std::forward<Eff>( effect ), result, self.separator );
             return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                     std::forward<L>( loperand ),
                                                                     std::forward<CommonResult>( result ) );
@@ -299,7 +299,7 @@ namespace mco {
             std::invoke( std::forward<Eff>( effect ),
                          std::forward<R>( last_result ),
                          std::get<I>( std::forward<Self>( self ).emission ) );
-            std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+            std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
             return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                     std::forward<L>( loperand ) );
           } else {
@@ -307,7 +307,7 @@ namespace mco {
             CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                                std::forward<R>( last_result ),
                                                std::get<I>( std::forward<Self>( self ).emission ) );
-            std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+            std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
             return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                     std::forward<L>( loperand ),
                                                                     std::forward<CommonResult>( result ) );
@@ -320,13 +320,13 @@ namespace mco {
                          std::invoke( std::forward<Eff>( effect ),
                                       loperand,
                                       std::get<I>( std::forward<Self>( self ).emission ) ),
-                         std::forward<Self>( self ).separator ) );
+                         self.separator ) );
         else if constexpr ( std::common_reference_with<L, Result> ) {
           using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
-          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+          std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ),
                                                                   std::forward<CommonResult>( result ) );
@@ -334,7 +334,7 @@ namespace mco {
           std::invoke( std::forward<Eff>( effect ),
                        loperand,
                        std::get<I>( std::forward<Self>( self ).emission ) );
-          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+          std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ) );
         } else {
@@ -342,7 +342,7 @@ namespace mco {
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
-          std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).separator );
+          std::invoke( std::forward<Eff>( effect ), loperand, self.separator );
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ),
                                                                   std::forward<CommonResult>( result ) );
