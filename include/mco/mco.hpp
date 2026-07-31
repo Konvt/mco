@@ -402,8 +402,6 @@ namespace mco {
   // which means for any Sep and Separator, Join<Sep> is the identity element for Join<Separator, ...>.
   template<typename Sep>
   struct Join<Sep> : public Monoid<Join<Sep>> {
-    [[no_unique_address]] std::tuple<> emission;
-
     constexpr Join() = default;
     template<typename Sp>
     // To make the construction operation the same as Join<Separator, ...>
