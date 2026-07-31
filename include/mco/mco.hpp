@@ -54,9 +54,6 @@ namespace mco {
                                || std::invocable<const Proj, std::ranges::range_reference_t<const Range>>
                                || std::invocable<Proj&, std::ranges::range_reference_t<Range&>>
                                || std::invocable<const Proj&, std::ranges::range_reference_t<const Range&>> );
-
-    template<typename T>
-    using Materialize_t = std::conditional_t<std::is_lvalue_reference_v<T>, T, std::remove_cvref_t<T>>;
   } // namespace details::traits
 
   template<typename Derived>
@@ -224,7 +221,7 @@ namespace mco {
                                       std::get<I>( std::forward<Self>( self ).emission ) ),
                          self.separator ) );
         else if constexpr ( std::common_reference_with<L, Result> ) {
-          using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
+          using CommonResult  = std::remove_cv_t<std::common_reference_t<L, Result>>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
@@ -242,7 +239,7 @@ namespace mco {
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ) );
         } else {
-          using CommonResult  = details::traits::Materialize_t<Result>;
+          using CommonResult  = std::remove_cv_t<Result>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
@@ -287,7 +284,7 @@ namespace mco {
                                         std::get<I>( std::forward<Self>( self ).emission ) ),
                            self.separator ) );
           else if constexpr ( std::common_reference_with<L, NewResult> ) {
-            using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, NewResult>>;
+            using CommonResult  = std::remove_cv_t<std::common_reference_t<L, NewResult>>;
             CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                                std::forward<R>( last_result ),
                                                std::get<I>( std::forward<Self>( self ).emission ) );
@@ -303,7 +300,7 @@ namespace mco {
             return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                     std::forward<L>( loperand ) );
           } else {
-            using CommonResult  = details::traits::Materialize_t<NewResult>;
+            using CommonResult  = std::remove_cv_t<NewResult>;
             CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                                std::forward<R>( last_result ),
                                                std::get<I>( std::forward<Self>( self ).emission ) );
@@ -322,7 +319,7 @@ namespace mco {
                                       std::get<I>( std::forward<Self>( self ).emission ) ),
                          self.separator ) );
         else if constexpr ( std::common_reference_with<L, Result> ) {
-          using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
+          using CommonResult  = std::remove_cv_t<std::common_reference_t<L, Result>>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
@@ -338,7 +335,7 @@ namespace mco {
           return std::forward<Self>( self ).template fold<I + 1>( std::forward<Eff>( effect ),
                                                                   std::forward<L>( loperand ) );
         } else {
-          using CommonResult  = details::traits::Materialize_t<Result>;
+          using CommonResult  = std::remove_cv_t<Result>;
           CommonResult result = std::invoke( std::forward<Eff>( effect ),
                                              loperand,
                                              std::get<I>( std::forward<Self>( self ).emission ) );
@@ -741,7 +738,7 @@ namespace mco {
     {
       using Result = std::invoke_result_t<Eff, L, decltype( ( self.emission ) )>;
       if constexpr ( std::common_reference_with<L, Result> ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
+        using CommonResult = std::remove_cv_t<std::common_reference_t<L, Result>>;
         return std::apply(
           [&]( auto&&... args ) constexpr -> CommonResult {
             // Now the Until is a fold_left/reduce tool, we must return a folded value.
@@ -855,7 +852,7 @@ namespace mco {
     {
       using Result = std::invoke_result_t<Eff, L, decltype( self.emission )>;
       if constexpr ( std::common_reference_with<L, Result> ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
+        using CommonResult = std::remove_cv_t<std::common_reference_t<L, Result>>;
         return [&] -> CommonResult {
           if ( std::get<0>( self.times ) == 0 )
             return loperand;
@@ -924,7 +921,7 @@ namespace mco {
                                          std::forward<Self>( self ).emission ),
                             std::forward<Self>( self ).suffix );
       else if constexpr ( requires { typename std::common_reference_t<L, FrontResult, Result>; } ) {
-        using CommonResult  = details::traits::Materialize_t<std::common_reference_t<L, FrontResult, Result>>;
+        using CommonResult  = std::remove_cv_t<std::common_reference_t<L, FrontResult, Result>>;
         CommonResult result = std::invoke(
           std::forward<Eff>( effect ),
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).prefix ),
@@ -944,7 +941,7 @@ namespace mco {
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).emission );
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).suffix );
         } else {
-          details::traits::Materialize_t<Result> result =
+          std::remove_cv_t<Result> result =
             std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).emission );
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).suffix );
           return result;
@@ -1012,7 +1009,7 @@ namespace mco {
             std::forward<Self>( self ).emission ),
           self.quotation );
       else if constexpr ( std::common_reference_with<L, Result> ) {
-        using CommonResult = details::traits::Materialize_t<Result>;
+        using CommonResult = std::remove_cv_t<Result>;
         std::invoke( std::forward<Eff>( effect ), loperand, self.quotation );
         CommonResult result =
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).emission );
@@ -1024,7 +1021,7 @@ namespace mco {
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).emission );
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).quotation );
         } else {
-          details::traits::Materialize_t<Result> result =
+          std::remove_cv_t<Result> result =
             std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).emission );
           std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).quotation );
           return result;
@@ -1076,7 +1073,7 @@ namespace mco {
       auto first   = std::ranges::begin( std::forward<Self>( self ).range );
       auto last    = std::ranges::end( std::forward<Self>( self ).range );
       if constexpr ( requires { typename std::common_reference_t<L, SideResult, Result>; } ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, SideResult, Result>>;
+        using CommonResult = std::remove_cv_t<std::common_reference_t<L, SideResult, Result>>;
         return [&] -> CommonResult {
           if ( first == last )
             return loperand;
@@ -1108,7 +1105,7 @@ namespace mco {
           return result;
         }();
       } else if constexpr ( std::common_reference_with<L, Result> ) {
-        using CommonResult = details::traits::Materialize_t<std::common_reference_t<L, Result>>;
+        using CommonResult = std::remove_cv_t<std::common_reference_t<L, Result>>;
         return [&] -> CommonResult {
           if ( first == last )
             return loperand;
