@@ -4,6 +4,13 @@
 #ifndef MCO_ALL
 #define MCO_ALL
 
+#include <exception>
+#include <functional>
+#include <ranges>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+
 #ifdef MCO_DEBUG
 # if defined( __GNUC__ )
 #  define MCO_FORCEINLINE [[gnu::noinline]]
@@ -21,13 +28,6 @@
 #  define MCO_FORCEINLINE inline
 # endif
 #endif
-
-#include <exception>
-#include <functional>
-#include <ranges>
-#include <tuple>
-#include <type_traits>
-#include <utility>
 
 namespace mco {
   namespace details::traits {
@@ -50,10 +50,10 @@ namespace mco {
       || std::is_invocable_r_v<To, Fn&, Args&...> || std::is_invocable_r_v<To, const Fn&, const Args&...>;
 
     template<typename Proj, typename Range>
-    concept Projectionable = ( std::invocable<Proj, std::ranges::range_reference_t<Range>>
-                               || std::invocable<const Proj, std::ranges::range_reference_t<const Range>>
-                               || std::invocable<Proj&, std::ranges::range_reference_t<Range&>>
-                               || std::invocable<const Proj&, std::ranges::range_reference_t<const Range&>> );
+    concept Projectionable = std::invocable<Proj, std::ranges::range_reference_t<Range>>
+                          || std::invocable<const Proj, std::ranges::range_reference_t<const Range>>
+                          || std::invocable<Proj&, std::ranges::range_reference_t<Range&>>
+                          || std::invocable<const Proj&, std::ranges::range_reference_t<const Range&>>;
   } // namespace details::traits
 
   template<typename Derived>

@@ -89,22 +89,22 @@ std::cerr << mco::attempt( handler, mco::pure( [] -> mco::Nop { throw std::runti
 ```
 
 ## Core API Reference
-| Combinator                             | Description                                                    |
-| -------------------------------------- | -------------------------------------------------------------- |
-| `mco::lift(fn, args...)`               | Packs a callable and arguments into a monoid action.           |
-| `mco::pure(fn)`                        | Lifts a nullary callable object into a monoid action.          |
-| `mco::join(sep, items...)`             | Joins items using `sep` as a separator.                        |
-| `mco::intercalate(sep, [proj], range)` | Formats a range separated by `sep` (with optional projection). |
-| `mco::through([proj], range)`          | Folds or iterates over a range without a separator.            |
-| `mco::choice(pred, pos, neg)`          | Evaluates `pos` or `neg` based on the predicate condition.     |
-| `mco::when(cond, emission)`            | Emits `emission` only if `cond` is `true`.                     |
-| `mco::unless(cond, emission)`          | Emits `emission` only if `cond` is `false`.                    |
-| `mco::bracket(pre, suf, elem)`         | Encloses `elem` with `pre` and `suf`.                          |
-| `mco::quote(quo, elem)`                | Encloses `elem` with symmetrical `quo` delimiters.             |
-| `mco::repeat(n, elem)`                 | Repeats `elem` for `n` iterations.                             |
-| `mco::until(pred, elem)`               | Repeats `elem` while `pred` returns `true`.                    |
-| `mco::attempt(handler, action)`        | Traps exceptions during combinator evaluation.                 |
-| `mco::nop()`                           | Identity monoid element (no-operation).                        |
+| Combinator                             | Description                                                                   |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| `mco::lift(fn, args...)`               | Packs a callable and arguments into a monoid action.                          |
+| `mco::pure(fn)`                        | Lifts a nullary callable object into a monoid action.                         |
+| `mco::join(sep, items...)`             | Joins items using `sep` as a separator.                                       |
+| `mco::intercalate(sep, [proj], range)` | Folds or iterates over a range separated by `sep` (with optional projection). |
+| `mco::through([proj], range)`          | Folds or iterates over a range without a separator.                           |
+| `mco::choice(pred, pos, neg)`          | Evaluates `pos` or `neg` based on the predicate condition.                    |
+| `mco::when(cond, emission)`            | Emits `emission` only if `cond` is `true`.                                    |
+| `mco::unless(cond, emission)`          | Emits `emission` only if `cond` is `false`.                                   |
+| `mco::bracket(pre, suf, elem)`         | Encloses `elem` with `pre` and `suf`.                                         |
+| `mco::quote(quo, elem)`                | Encloses `elem` with symmetrical `quo` delimiters.                            |
+| `mco::repeat(n, elem)`                 | Repeats `elem` for `n` iterations.                                            |
+| `mco::until(pred, elem)`               | Repeats `elem` while `pred` returns `true`.                                   |
+| `mco::attempt(handler, action)`        | Traps exceptions during combinator evaluation.                                |
+| `mco::nop()`                           | Identity monoid element (no-operation).                                       |
 
 ## Integration
 ### FetchContent
