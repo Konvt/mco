@@ -54,6 +54,22 @@ namespace mco {
                           || std::invocable<const Proj, std::ranges::range_reference_t<const Range>>
                           || std::invocable<Proj&, std::ranges::range_reference_t<Range&>>
                           || std::invocable<const Proj&, std::ranges::range_reference_t<const Range&>>;
+
+    struct AnyValue {
+      constexpr AnyValue() = default;
+      template<typename From>
+      constexpr AnyValue( From&& ) noexcept
+      {}
+
+      template<typename To>
+        requires std::is_default_constructible_v<To>
+      constexpr operator To() const noexcept
+      { return {}; }
+      // only available in non-evaluation contexts
+      template<typename To>
+        requires( !std::is_default_constructible_v<To> )
+      constexpr operator To() const noexcept;
+    };
   } // namespace details::traits
 
   template<typename Derived>
@@ -129,7 +145,24 @@ namespace mco {
   //////////////////////////////////////////////////
 
   template<template<typename...> class Comb, typename... Captures>
-  struct Currying;
+  struct Currying {
+    static_assert( !( std::is_rvalue_reference_v<Captures> || ... ) );
+
+    std::tuple<Captures...> capture;
+
+    template<typename Self, typename... Args>
+      requires std::derived_from<Comb<Captures..., Args...>, Monoid<Comb<Captures..., Args...>>>
+    [[nodiscard]] MCO_FORCEINLINE constexpr auto operator()( this Self&& self, Args&&... args )
+    {
+      return std::apply(
+        [&args...]<typename... Caps>( Caps&&... caps ) constexpr {
+          return Comb<Captures..., Args...> { {}, // the first empty brace is passed to the base Monoid
+                                              std::forward<Caps>( caps )...,
+                                              { std::forward<Args>( args )... } };
+        },
+        std::forward<Self>( self ).capture );
+    }
+  };
 
   //////////////////////////////////////////////////
 
@@ -364,24 +397,6 @@ namespace mco {
     }
   };
 
-  template<typename Sep>
-  struct Currying<Join, Sep> {
-    static_assert( !std::is_rvalue_reference_v<Sep> );
-
-    std::tuple<Sep> capture;
-
-    template<typename Self, typename Emission, typename... Emissions>
-    [[nodiscard]] MCO_FORCEINLINE constexpr Join<Sep, Emission, Emissions...>
-      operator()( this Self&& self, Emission&& emission, Emissions&&... emissions )
-    {
-      return {
-        {},
-        std::get<0>( std::forward<Self>( self ).capture ),
-        { std::forward<Emission>( emission ), std::forward<Emissions>( emissions )... }
-      };
-    }
-  };
-
   template<typename Separator>
   [[nodiscard]] MCO_FORCEINLINE constexpr Currying<Join, Separator> join( Separator&& separator )
   { return { { std::forward<Separator>( separator ) } }; }
@@ -402,11 +417,8 @@ namespace mco {
   // which means for any Sep and Separator, Join<Sep> is the identity element for Join<Separator, ...>.
   template<typename Sep>
   struct Join<Sep> : public Monoid<Join<Sep>> {
-    constexpr Join() = default;
-    template<typename Sp>
     // To make the construction operation the same as Join<Separator, ...>
-    constexpr Join( Monoid<Join>, Sp&& ) noexcept
-    {}
+    constexpr Join( std::initializer_list<details::traits::AnyValue> = {} ) noexcept {}
 
     template<typename Eff, typename L>
     MCO_FORCEINLINE constexpr decltype( auto ) l_mappend( Eff&&, L&& loperand ) const noexcept
@@ -948,23 +960,6 @@ namespace mco {
     }
   };
 
-  template<typename Pre, typename Suf>
-  struct Currying<Bracket, Pre, Suf> {
-    static_assert( !(std::is_rvalue_reference_v<Pre> || std::is_rvalue_reference_v<Suf>));
-
-    std::tuple<Pre, Suf> capture;
-
-    template<typename Self, typename Emission>
-    [[nodiscard]] MCO_FORCEINLINE constexpr Bracket<Pre, Suf, Emission> operator()( this Self&& self,
-                                                                                    Emission&& emission )
-    {
-      return { {},
-               std::get<0>( std::forward<Self>( self ).capture ),
-               std::get<1>( std::forward<Self>( self ).capture ),
-               std::forward<Emission>( emission ) };
-    }
-  };
-
   template<typename Prefix, typename Suffix>
   [[nodiscard]] MCO_FORCEINLINE constexpr Currying<Bracket, Prefix, Suffix> bracket( Prefix&& prefix,
                                                                                      Suffix&& suffix )
@@ -1319,18 +1314,6 @@ namespace mco {
                           std::forward<L>( loperand ),
                           std::invoke( std::forward<Self>( self ).trap, std::current_exception() ) );
     }
-  };
-
-  template<typename Trap>
-  struct Currying<Attempt, Trap> {
-    static_assert( !std::is_rvalue_reference_v<Trap> );
-
-    std::tuple<Trap> capture;
-
-    template<typename Self, typename Emission>
-    [[nodiscard]] MCO_FORCEINLINE constexpr Attempt<Trap, Emission> operator()( this Self&& self,
-                                                                                Emission&& emission )
-    { return { {}, std::get<0>( std::forward<Self>( self ).capture ), std::forward<Emission>( emission ) }; }
   };
 
   inline constexpr auto ignore = +[]( const std::exception_ptr& ) constexpr noexcept { return nop(); };
