@@ -1,7 +1,0 @@
-@PACKAGE_INIT@
-
-include(CMakeFindDependencyMacro)
-
-if(NOT TARGET mco::mco)
-  include(${CMAKE_CURRENT_LIST_DIR}/mco-targets.cmake)
-endif()

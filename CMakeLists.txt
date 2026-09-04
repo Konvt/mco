@@ -5,15 +5,12 @@ project(MCO_PROJECT
         DESCRIPTION "Composable C++23 monadic combinators for free monoid binary operations."
         HOMEPAGE_URL "https://github.com/Konvt/mco")
 
-include(CMakePackageConfigHelpers)
-
 add_library(mco INTERFACE)
 add_library(mco::mco ALIAS mco)
 
 target_compile_features(mco INTERFACE cxx_std_23)
 target_include_directories(
   mco INTERFACE
-  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
 if(PROJECT_IS_TOP_LEVEL)
@@ -32,5 +29,3 @@ if(PROJECT_IS_TOP_LEVEL)
   endforeach()
   add_custom_target(demos DEPENDS ${DEMO_TARGETS})
 endif()
-
-set_property(TARGET mco PROPERTY LICENSE "MIT")
