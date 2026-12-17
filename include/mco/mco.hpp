@@ -944,7 +944,7 @@ namespace mco {
                             std::invoke( std::forward<Eff>( effect ),
                                          std::forward<L>( loperand ),
                                          std::forward<Self>( self ).emission ),
-                            std::forward<Self>( self ).emission );
+                            std::forward<Self>( self ).suffix );
       } else {
         std::invoke( std::forward<Eff>( effect ), loperand, std::forward<Self>( self ).prefix );
         if constexpr ( std::is_void_v<Result> ) {
